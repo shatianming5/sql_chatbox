@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SQL Chatbox</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.8/dist/purify.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo">S</div>
+          <div class="brand-text">
+            <div class="title">SQL Chatbox</div>
+            <div class="subtitle">LLM + MySQL 报表问答</div>
+          </div>
+        </div>
+
+        <div id="status" class="status">
+          <span class="pill">DB: 加载中</span>
+          <span class="pill">Model: 加载中</span>
+        </div>
+
+        <div class="actions">
+          <a id="healthLink" class="link" href="/api/health" target="_blank" rel="noreferrer">health</a>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="panel chat-panel">
+          <div class="panel-header">
+            <div class="panel-title">对话</div>
+            <div class="panel-actions">
+              <button id="newChat" class="btn ghost" type="button">新对话</button>
+            </div>
+          </div>
+
+          <div id="chat" class="chat"></div>
+
+          <div id="suggestions" class="suggestions"></div>
+
+          <form id="composer" class="composer" autocomplete="off">
+            <textarea
+              id="input"
+              class="input"
+              rows="1"
+              placeholder="例如：按业务员统计应收、回款、差额"
+            ></textarea>
+            <button id="send" class="send" type="submit">发送</button>
+          </form>
+
+          <div class="hint">Enter 发送，Shift+Enter 换行。仅允许只读查询（SELECT/WITH）。</div>
+        </section>
+
+        <aside class="panel side-panel">
+          <div class="panel-header">
+            <div class="panel-title">数据面板</div>
+            <div class="tabs" role="tablist" aria-label="side tabs">
+              <button class="tab active" type="button" data-tab="result" role="tab">结果</button>
+              <button class="tab" type="button" data-tab="schema" role="tab">Schema</button>
+              <button class="tab" type="button" data-tab="sql" role="tab">SQL运行</button>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <div id="tab-result" class="tab-page active">
+              <div class="section">
+                <div class="section-head">
+                  <div class="section-title">回答</div>
+                  <div id="resultMeta" class="meta"></div>
+                </div>
+                <div id="resultText" class="markdown empty">暂无内容</div>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <div class="section-title">图表</div>
+                  <div class="toolbar">
+                    <select id="chartType" class="select" aria-label="chart type">
+                      <option value="auto">自动</option>
+                      <option value="bar">柱状</option>
+                      <option value="line">折线</option>
+                      <option value="pie">饼图</option>
+                      <option value="none">不显示</option>
+                    </select>
+                    <button id="downloadChart" class="btn" type="button" disabled>导出 PNG</button>
+                  </div>
+                </div>
+                <div id="chartBox" class="chart empty">暂无图表</div>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <div class="section-title">表格</div>
+                  <div class="toolbar">
+                    <input id="tableSearch" class="search" placeholder="搜索结果..." />
+                    <button id="downloadCsv" class="btn" type="button">下载 CSV</button>
+                  </div>
+                </div>
+                <div id="tableBox" class="table-wrap empty">暂无表格</div>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <div class="section-title">SQL</div>
+                  <div class="toolbar">
+                    <button id="copySql" class="btn" type="button">复制</button>
+                  </div>
+                </div>
+                <pre id="sqlBox" class="code empty"></pre>
+              </div>
+            </div>
+
+            <div id="tab-schema" class="tab-page">
+              <div class="schema-top">
+                <input id="schemaSearch" class="search" placeholder="搜索表名/注释..." />
+                <button id="schemaRefresh" class="btn ghost" type="button">刷新</button>
+              </div>
+              <div class="schema">
+                <div id="schemaTables" class="schema-tables empty">加载中…</div>
+                <div id="schemaDetail" class="schema-detail empty">选择一张表查看字段</div>
+              </div>
+            </div>
+
+            <div id="tab-sql" class="tab-page">
+              <div class="sql-runner">
+                <div class="sql-runner-head">
+                  <div class="caption">只读 SQL（SELECT/WITH）</div>
+                  <button id="runSql" class="btn" type="button">运行</button>
+                </div>
+                <textarea id="sqlInput" class="textarea" placeholder="SELECT ..."></textarea>
+                <div id="sqlRunHint" class="hint small"></div>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <div class="section-title">结果</div>
+                </div>
+                <div id="sqlRunResult" class="table-wrap empty">暂无结果</div>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <div class="section-title">图表</div>
+                  <div class="toolbar">
+                    <button id="downloadSqlChart" class="btn" type="button" disabled>导出 PNG</button>
+                  </div>
+                </div>
+                <div id="sqlRunChart" class="chart empty">暂无图表</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

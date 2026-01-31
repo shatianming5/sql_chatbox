@@ -1,0 +1,19 @@
+{
+  "name": "sql-chatbox",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server/index.js",
+    "start": "NODE_ENV=production node server/index.js",
+    "ui:audit": "node scripts/ui_audit.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "mysql2": "^3.15.1",
+    "openai": "^4.79.4"
+  },
+  "devDependencies": {
+    "playwright": "1.59.0-alpha-1769452054000"
+  }
+}
